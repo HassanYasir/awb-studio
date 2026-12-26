@@ -1,10 +1,7 @@
-export const A4 = { width: 595.28, height: 841.89 }; // PDF points
-
-export type PerSheet = 1 | 2 | 4;
-export type Turn = 0 | 90 | 180 | 270; // counter-clockwise
+import { A4, LayoutEngine, PerSheet, Placement, Turn } from './types';
 
 /** Fit a w×h page into one grid cell. Origin is bottom-left (PDF). */
-export function place(w: number, h: number, pageRotate: number, index: number, perSheet: PerSheet) {
+export function place(w: number, h: number, pageRotate: number, index: number, perSheet: PerSheet): Placement {
   const cols = perSheet === 4 ? 2 : 1;
   const rows = perSheet === 1 ? 1 : 2;
   const margin = 14, gap = 8;
@@ -33,3 +30,8 @@ export function place(w: number, h: number, pageRotate: number, index: number, p
 
   return { x, y, width: dw, height: dh, turn };
 }
+
+export const gridLayout: LayoutEngine = {
+  arrange: (pages, perSheet) =>
+    pages.map((p, i) => ({ ...place(p.width, p.height, p.rotation, i, perSheet), sheet: Math.floor(i / perSheet) })),
+};

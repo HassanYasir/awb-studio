@@ -1,22 +1,14 @@
-import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { PerSheet } from '../src/core/layout/grid';
-import { compose } from '../src/core/pdf/pdf';
-import { Doc, importPdfs, readBytes, saveExport } from '../src/features/importer/files';
-
-function Button({ title, onPress, off }: { title: string; onPress: () => void; off?: boolean }) {
-  return (
-    <Pressable style={[s.button, off && s.off]} onPress={onPress} disabled={off}>
-      <Text style={s.buttonText}>{title}</Text>
-    </Pressable>
-  );
-}
+import { Button } from '../src/components/Button';
+import { arrangeAndExport } from '../src/features/arranger/arrangeService';
+import { printPdf, sharePdf } from '../src/features/exporter/exportService';
+import { importAwbPdfs } from '../src/features/importer/importService';
+import type { ImportedPdf, PerSheet } from '../src/types';
 
 export default function Home() {
-  const [docs, setDocs] = useState<Doc[]>([]);
+  const [docs, setDocs] = useState<ImportedPdf[]>([]);
   const [perSheet, setPerSheet] = useState<PerSheet>(1);
   const [output, setOutput] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -34,7 +26,7 @@ export default function Home() {
 
   const add = () =>
     run(async () => {
-      const { docs: added, failed } = await importPdfs();
+      const { docs: added, failed } = await importAwbPdfs();
       setDocs((old) => [...old, ...added]);
       setOutput(undefined);
       if (failed.length) Alert.alert('Could not read', failed.join('\n'));
@@ -42,8 +34,7 @@ export default function Home() {
 
   const build = () =>
     run(async () => {
-      const files = await Promise.all(docs.map((d) => readBytes(d.uri)));
-      setOutput(saveExport(await compose(files, perSheet)));
+      setOutput(await arrangeAndExport(docs, perSheet));
     });
 
   return (
@@ -77,8 +68,8 @@ export default function Home() {
 
       {output && (
         <>
-          <Button title="Print" onPress={() => run(() => Print.printAsync({ uri: output }))} />
-          <Button title="Share / Save" onPress={() => run(() => Sharing.shareAsync(output, { mimeType: 'application/pdf' }))} />
+          <Button title="Print" onPress={() => run(() => printPdf(output))} />
+          <Button title="Share / Save" onPress={() => run(() => sharePdf(output))} />
         </>
       )}
     </SafeAreaView>
@@ -88,9 +79,6 @@ export default function Home() {
 const s = StyleSheet.create({
   screen: { flex: 1, padding: 16, gap: 12, backgroundColor: '#fff' },
   title: { fontSize: 28, fontWeight: '700', color: '#111' },
-  button: { backgroundColor: '#1d4ed8', padding: 14, borderRadius: 10, alignItems: 'center' },
-  off: { opacity: 0.4 },
-  buttonText: { color: '#fff', fontWeight: '600' },
   card: { padding: 12, borderWidth: 1, borderColor: '#ddd', borderRadius: 10, marginBottom: 8 },
   name: { color: '#111', fontWeight: '600' },
   muted: { color: '#666' },
