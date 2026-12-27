@@ -2,14 +2,18 @@ import { useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
-import { arrangeAndExport } from '../src/features/arranger/arrangeService';
+// import { arrangeAndExport } from '../src/features/arranger/arrangeService';
+import { ProfilePicker } from '../src/components/ProfilePicker';
+import type { Profile } from '../src/core/engine/envelope';
+import { smartArrangeAndExport } from '../src/features/arranger/smartArrangeService';
 import { printPdf, sharePdf } from '../src/features/exporter/exportService';
 import { importAwbPdfs } from '../src/features/importer/importService';
-import type { ImportedPdf, PerSheet } from '../src/types';
+import type { ImportedPdf } from '../src/types';
 
 export default function Home() {
   const [docs, setDocs] = useState<ImportedPdf[]>([]);
-  const [perSheet, setPerSheet] = useState<PerSheet>(1);
+  // const [perSheet, setPerSheet] = useState<PerSheet>(1);
+  const [profiles, setProfiles] = useState<Record<string, Profile>>({});
   const [output, setOutput] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +38,7 @@ export default function Home() {
 
   const build = () =>
     run(async () => {
-      setOutput(await arrangeAndExport(docs, perSheet));
+      setOutput(await smartArrangeAndExport(docs, profiles));
     });
 
   return (
@@ -48,6 +52,13 @@ export default function Home() {
         ListEmptyComponent={<Text style={s.muted}>No PDFs imported yet.</Text>}
         renderItem={({ item }) => (
           <View style={s.card}>
+            <ProfilePicker
+  value={profiles[item.id]}
+  onChange={(p) => {
+    setProfiles((old) => ({ ...old, [item.id]: p }));
+    setOutput(undefined);
+  }}
+/>
             <Text style={s.name}>{item.name}</Text>
             <Text style={s.muted}>
               {item.pageCount} page(s) · {item.sizes.join(', ')}
@@ -56,14 +67,14 @@ export default function Home() {
         )}
       />
 
-      <View style={s.row}>
+      {/* <View style={s.row}>
         {([1, 2, 4] as const).map((n) => (
           <Pressable key={n} style={[s.chip, perSheet === n && s.chipOn]} disabled={busy}
             onPress={() => { setPerSheet(n); setOutput(undefined); }}>
             <Text style={s.name}>{n} per A4</Text>
           </Pressable>
         ))}
-      </View>
+      </View> */}
       <Button title={busy ? 'Working…' : 'Create A4 PDF'} onPress={build} off={busy || !docs.length} />
 
       {output && (
